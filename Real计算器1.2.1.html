@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>多品类成本核算平台 - Excel 配置版</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- SheetJS 用于 Excel 导出/导入 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #f5f2eb;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding: 20px 16px 40px;
+            color: #2e241f;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .calculator-select-wrapper {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .calculator-select {
+            width: 100%;
+            padding: 14px 44px 14px 20px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #4a3527;
+            background: white;
+            border: 1px solid #e0d3c8;
+            border-radius: 48px;
+            appearance: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            transition: all 0.2s;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c7a15e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 20px center;
+            background-size: 18px;
+        }
+        .calculator-select:focus {
+            outline: none;
+            border-color: #c7a15e;
+            box-shadow: 0 0 0 3px rgba(199, 161, 94, 0.2);
+        }
+
+        .accordion {
+            background: white;
+            border-radius: 28px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .accordion-header {
+            padding: 18px 20px;
+            font-weight: 600;
+            font-size: 17px;
+            color: #4a3527;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f0e7df;
+            transition: background 0.2s;
+        }
+        .accordion-header:hover {
+            background: #fefaf5;
+        }
+        .accordion-header .icon {
+            font-size: 18px;
+            transition: transform 0.2s;
+        }
+        .accordion-header.open .icon {
+            transform: rotate(180deg);
+        }
+        .accordion-content {
+            padding: 0 20px 20px 20px;
+            display: none;
+        }
+        .accordion-content.open {
+            display: block;
+        }
+
+        .form-item {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #5f4c3b;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .input-wrapper {
+            background: #fefaf5;
+            border-radius: 16px;
+            border: 1px solid #ece2d8;
+            padding: 10px 14px;
+        }
+        input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            outline: none;
+            font-family: monospace;
+        }
+        .row-2col {
+            display: flex;
+            gap: 12px;
+        }
+        .row-2col .form-item {
+            flex: 1;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin: 16px 0;
+            flex-wrap: wrap;
+        }
+        .btn-primary, .btn-secondary, .btn-copy {
+            flex: 1;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            min-width: 100px;
+        }
+        .btn-primary {
+            background: #c7a15e;
+            color: white;
+        }
+        .btn-primary:active { background: #b28b4a; transform: scale(0.97); }
+        .btn-secondary {
+            background: #e8dfd4;
+            color: #5f4c3b;
+        }
+        .btn-secondary:active { background: #d8cdbf; }
+        .btn-copy {
+            background: #e0cfbc;
+            color: #5f4c3b;
+        }
+        .result-card {
+            background: linear-gradient(135deg, #fff6ed 0%, #fff 100%);
+            border-radius: 28px;
+            padding: 18px;
+            margin-top: 16px;
+            border: 1px solid #f3e5d9;
+        }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed #efe2d6;
+        }
+        .result-item:last-child { border: none; }
+        .result-label { color: #7a624c; font-size: 14px; }
+        .result-value { font-weight: 700; color: #3b2a23; }
+        .highlight-price { font-size: 20px; color: #b1622c; }
+        .subnote {
+            font-size: 12px;
+            color: #ab947e;
+            text-align: center;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #efe2d6;
+        }
+        .error-msg {
+            color: #d97747;
+            background: #fff1e6;
+            border-radius: 40px;
+            padding: 12px;
+            text-align: center;
+        }
+        canvas { max-height: 250px; margin-top: 16px; }
+        .sensitivity-slider {
+            margin: 16px 0;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin: 8px 0;
+        }
+        footer {
+            text-align: center;
+            font-size: 11px;
+            color: #cbbcaa;
+            margin-top: 24px;
+        }
+        .copy-success {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2e241f;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 12px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <h1>成本核算平台</h1>
+        <p style="color: #8b7355;">多品类 · 实时计算 · Excel 配置导入导出</p>
+    </div>
+    <div class="calculator-select-wrapper">
+        <select id="calculatorSelect" class="calculator-select"></select>
+    </div>
+    <div id="calculator-container"></div>
+    <footer>配置支持导出为 Excel 表格，可编辑后导入；图表动态更新，数据自动保存。</footer>
+</div>
+<div id="copyToast" class="copy-success">已复制到剪贴板</div>
+
+<script>
+    // ========== 存储抽象（便于迁移至小程序）==========
+    const storage = {
+        set(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch(e) {}
+        },
+        get(key, defaultValue = null) {
+            try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : defaultValue; } catch(e) { return defaultValue; }
+        },
+        getVersioned(key, version) {
+            const data = this.get(key);
+            if (data && data._version === version) return data;
+            return null;
+        },
+        setVersioned(key, version, value) {
+            this.set(key, { _version: version, ...value });
+        }
+    };
+
+    // ========== 辅助函数 ==========
+    function debounce(fn, delay = 150) {
+        let timer;
+        return function(...args) {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    }
+
+    function formatMoney(value) { return value.toFixed(2); }
+
+    // ========== 基类 ==========
+    class BaseCalculator {
+        constructor(containerId, moduleId, version = 1) {
+            this.containerId = containerId;
+            this.moduleId = moduleId;
+            this.version = version;
+            this.container = null;
+            this.chart = null;
+            this.inputs = {};
+            this.resultDiv = null;
+            this.sensitivitySlider = null;
+            this.eventHandlers = [];
+        }
+
+        getStorageKey() { return `calc_${this.moduleId}`; }
+
+        saveToStorage() {
+            const data = {};
+            for (const [id, el] of Object.entries(this.inputs)) {
+                if (el && el.value !== undefined) data[id] = el.value;
+            }
+            storage.setVersioned(this.getStorageKey(), this.version, data);
+        }
+
+        loadFromStorage() {
+            const saved = storage.getVersioned(this.getStorageKey(), this.version);
+            if (saved) {
+                for (const [id, el] of Object.entries(this.inputs)) {
+                    if (saved[id] !== undefined && el) el.value = saved[id];
+                }
+            }
+        }
+
+        // 导出当前配置为 Excel 文件
+        exportToExcel() {
+            // 构建数据：两列：参数名称（字段ID），数值
+            const data = [['参数名称', '数值']];
+            for (const [id, el] of Object.entries(this.inputs)) {
+                if (el && el.value !== undefined) {
+                    data.push([id, el.value]);
+                }
+            }
+            // 添加说明行
+            data.push(['', '']);
+            data.push(['说明', '第一列为字段标识（请勿修改），第二列为对应的数值。编辑后保存为 .xlsx 文件，然后使用"导入Excel"功能更新配置。']);
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            // 设置列宽
+            ws['!cols'] = [{wch:25}, {wch:15}];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '配置数据');
+            XLSX.writeFile(wb, `${this.moduleId}_配置.xlsx`);
+        }
+
+        // 从 Excel 文件导入配置
+        importFromExcel(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                if (!rows || rows.length < 2) {
+                    alert('Excel 文件格式不正确，至少需要两行数据');
+                    return;
+                }
+                // 第一行为标题，跳过
+                let importedCount = 0;
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (!row || row.length < 2) continue;
+                    const fieldId = String(row[0]).trim();
+                    const value = row[1];
+                    if (fieldId && this.inputs[fieldId]) {
+                        // 验证数值
+                        let num = parseFloat(value);
+                        if (!isNaN(num)) {
+                            this.inputs[fieldId].value = num;
+                            importedCount++;
+                        }
+                    }
+                }
+                if (importedCount > 0) {
+                    this.calculate();
+                    this.saveToStorage();
+                    alert(`成功导入 ${importedCount} 项配置`);
+                } else {
+                    alert('未找到匹配的字段，请检查 Excel 中的参数名称是否正确');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 复制结果
+        copyResults() {
+            const resultText = this.resultDiv?.innerText || '';
+            if (!resultText) return;
+            navigator.clipboard.writeText(resultText).then(() => {
+                const toast = document.getElementById('copyToast');
+                toast.style.opacity = '1';
+                setTimeout(() => toast.style.opacity = '0', 1500);
+            }).catch(() => alert('复制失败'));
+        }
+
+        renderForm() { throw new Error('renderForm must be implemented'); }
+        calculate() { throw new Error('calculate must be implemented'); }
+
+        updateChart(costData) {
+            const canvas = this.container.querySelector('#costPieChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (this.chart) {
+                this.chart.data.labels = Object.keys(costData);
+                this.chart.data.datasets[0].data = Object.values(costData);
+                this.chart.update();
+            } else {
+                this.chart = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(costData),
+                        datasets: [{ data: Object.values(costData), backgroundColor: ['#c7a15e', '#e0b87a', '#f5d6a6', '#b29172', '#8b7355', '#d9c2a7'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+        }
+
+        mount() {
+            const container = document.getElementById(this.containerId);
+            if (!container) return;
+            this.container = container;
+            container.innerHTML = this.renderForm();
+            this.inputs = {};
+            const allInputs = container.querySelectorAll('input');
+            allInputs.forEach(inp => { if (inp.id) this.inputs[inp.id] = inp; });
+            this.resultDiv = container.querySelector('#resultContent');
+            this.sensitivitySlider = container.querySelector('#sensitivitySlider');
+            if (this.sensitivitySlider) {
+                const handler = () => this.calculate();
+                this.sensitivitySlider.addEventListener('input', handler);
+                this.eventHandlers.push({ el: this.sensitivitySlider, handler, type: 'input' });
+            }
+            this.loadFromStorage();
+            this.bindInputEvents();
+            this.calculate();
+
+            // 折叠面板交互
+            const headers = container.querySelectorAll('.accordion-header');
+            headers.forEach(header => {
+                const clickHandler = () => {
+                    const content = header.nextElementSibling;
+                    header.classList.toggle('open');
+                    content.classList.toggle('open');
+                };
+                header.addEventListener('click', clickHandler);
+                this.eventHandlers.push({ el: header, handler: clickHandler, type: 'click' });
+            });
+
+            // 导出/导入/复制按钮
+            const exportBtn = this.container.querySelector('#exportExcelBtn');
+            if (exportBtn) exportBtn.addEventListener('click', () => this.exportToExcel());
+            const importBtn = this.container.querySelector('#importExcelBtn');
+            if (importBtn) {
+                importBtn.addEventListener('click', () => {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = '.xlsx, .xls, .csv';
+                    input.onchange = (e) => {
+                        if (e.target.files.length) this.importFromExcel(e.target.files[0]);
+                    };
+                    input.click();
+                });
+            }
+            const copyBtn = this.container.querySelector('#copyResultsBtn');
+            if (copyBtn) copyBtn.addEventListener('click', () => this.copyResults());
+            const resetBtn = this.container.querySelector('#resetBtn');
+            if (resetBtn) resetBtn.addEventListener('click', () => this.reset());
+            const calcBtn = this.container.querySelector('#calcBtn');
+            if (calcBtn) calcBtn.addEventListener('click', () => this.calculate());
+        }
+
+        bindInputEvents() {
+            for (const [id, el] of Object.entries(this.inputs)) {
+                if (!el) continue;
+                const handler = debounce(() => {
+                    this.calculate();
+                    this.saveToStorage();
+                }, 150);
+                el.addEventListener('input', handler);
+                el.addEventListener('change', handler);
+                this.eventHandlers.push({ el, handler, type: 'input' });
+                this.eventHandlers.push({ el, handler, type: 'change' });
+            }
+        }
+
+        reset() {
+            for (const el of Object.values(this.inputs)) {
+                if (el && el.defaultValue !== undefined) el.value = el.defaultValue;
+                else if (el && el.placeholder) el.value = '';
+            }
+            this.calculate();
+            this.saveToStorage();
+        }
+
+        getNumber(id) {
+            const el = this.inputs[id];
+            if (!el) return 0;
+            let v = parseFloat(el.value);
+            return isNaN(v) ? 0 : v;
+        }
+
+        showError(msg) {
+            if (this.resultDiv) this.resultDiv.innerHTML = `<div class="error-msg">${msg}</div>`;
+        }
+
+        unmount() {
+            for (const { el, handler, type } of this.eventHandlers) {
+                el.removeEventListener(type, handler);
+            }
+            this.eventHandlers = [];
+            if (this.chart) {
+                this.chart.destroy();
+                this.chart = null;
+            }
+            if (this.container) this.container.innerHTML = '';
+        }
+    }
+
+    // ========== 咖啡计算器 ==========
+    class CoffeeCalculator extends BaseCalculator {
+        constructor(containerId) {
+            super(containerId, 'coffee', 2);
+        }
+
+        renderForm() {
+            return `
+                <div class="accordion"><div class="accordion-header open">🫘 生豆采购 <span class="icon">▼</span></div><div class="accordion-content open">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">生豆重量 (kg)</div><div class="input-wrapper"><input type="number" id="greenWeight" step="any" value="60" placeholder="例: 60"></div></div>
+                    <div class="form-item"><div class="form-label">生豆单价 (元/kg)</div><div class="input-wrapper"><input type="number" id="greenPrice" step="any" value="68" placeholder="例: 68"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">运输费 (元/批)</div><div class="input-wrapper"><input type="number" id="transportInbound" step="any" value="300"></div></div>
+                    <div class="form-item"><div class="form-label">采购人工 (元/批)</div><div class="input-wrapper"><input type="number" id="procurementLabor" step="any" value="500"></div></div></div>
+                    <div class="form-item"><div class="form-label">采购差旅费 (元/批)</div><div class="input-wrapper"><input type="number" id="procurementTravel" step="any" value="800"></div></div>
+                </div></div>
+                <div class="accordion"><div class="accordion-header open">🔥 烘焙 & 生产核心 <span class="icon">▼</span></div><div class="accordion-content open">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">烘焙失重率 (%)</div><div class="input-wrapper"><input type="number" id="lossRate" step="any" value="15"></div></div>
+                    <div class="form-item"><div class="form-label">瑕疵率 (%)</div><div class="input-wrapper"><input type="number" id="defectRate" step="any" value="5"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">设备损耗 (元/kg可售)</div><div class="input-wrapper"><input type="number" id="equipmentCost" step="any" value="4.5"></div></div>
+                    <div class="form-item"><div class="form-label">生产人工 (元/kg可售)</div><div class="input-wrapper"><input type="number" id="laborCost" step="any" value="5.0"></div></div></div>
+                </div></div>
+                <div class="accordion"><div class="accordion-header">📋 其他成本（租金/能源/宣传等）<span class="icon">▼</span></div><div class="accordion-content">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">租金 (元/批)</div><div class="input-wrapper"><input type="number" id="rentCost" step="any" value="800"></div></div>
+                    <div class="form-item"><div class="form-label">能源消耗 (元/批)</div><div class="input-wrapper"><input type="number" id="energyCost" step="any" value="350"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">宣传折页 (元/批)</div><div class="input-wrapper"><input type="number" id="flyerCost" step="any" value="100"></div></div>
+                    <div class="form-item"><div class="form-label">腰封印刷 (元/批)</div><div class="input-wrapper"><input type="number" id="waistbandCost" step="any" value="150"></div></div></div>
+                    <div class="form-item"><div class="form-label">礼盒相关 (元/批)</div><div class="input-wrapper"><input type="number" id="giftboxCost" step="any" value="200"></div></div>
+                </div></div>
+                <div class="accordion"><div class="accordion-header">🎁 包装物料 & 定价策略 <span class="icon">▼</span></div><div class="accordion-content">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">挂耳包内袋 (元/个)</div><div class="input-wrapper"><input type="number" id="packDripSingle" step="any" value="0.8"></div></div>
+                    <div class="form-item"><div class="form-label">1/2磅豆袋 (元/个)</div><div class="input-wrapper"><input type="number" id="packHalfLb" step="any" value="2.5"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">1/4磅豆袋 (元/个)</div><div class="input-wrapper"><input type="number" id="packQuarterLb" step="any" value="1.8"></div></div>
+                    <div class="form-item"><div class="form-label">尝鲜装袋 (元/个)</div><div class="input-wrapper"><input type="number" id="packTaster" step="any" value="1.2"></div></div></div>
+                    <div class="form-item"><div class="form-label">礼盒包装 (元/个)</div><div class="input-wrapper"><input type="number" id="packGiftbox" step="any" value="12"></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">5袋装利润率 (%)</div><div class="input-wrapper"><input type="number" id="marginDrip5" step="any" value="40"></div></div>
+                    <div class="form-item"><div class="form-label">8袋装利润率 (%)</div><div class="input-wrapper"><input type="number" id="marginDrip8" step="any" value="45"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">尝鲜装利润率 (%)</div><div class="input-wrapper"><input type="number" id="marginTaster" step="any" value="30"></div></div>
+                    <div class="form-item"><div class="form-label">豆袋利润率 (%)</div><div class="input-wrapper"><input type="number" id="marginBag" step="any" value="70"></div></div></div>
+                </div></div>
+                <div class="sensitivity-slider">
+                    <div class="slider-label"><span>📈 敏感性分析 (调整整体利润率)</span><span id="sensitivityValue">+0%</span></div>
+                    <input type="range" id="sensitivitySlider" min="-30" max="30" step="1" value="0">
+                </div>
+                <div class="btn-group">
+                    <button class="btn-primary" id="calcBtn">📊 刷新计算</button>
+                    <button class="btn-secondary" id="resetBtn">🔄 重置</button>
+                    <button class="btn-secondary" id="exportExcelBtn">📎 导出 Excel</button>
+                    <button class="btn-secondary" id="importExcelBtn">📂 导入 Excel</button>
+                    <button class="btn-copy" id="copyResultsBtn">📋 复制结果</button>
+                </div>
+                <div class="result-card">
+                    <div style="font-weight:600; margin-bottom:12px;">📈 成本明细 & 售价建议</div>
+                    <div id="resultContent"></div>
+                    <canvas id="costPieChart" width="300" height="200" style="margin-top:12px;"></canvas>
+                </div>
+            `;
+        }
+
+        calculate() {
+            const greenW = this.getNumber('greenWeight');
+            const greenP = this.getNumber('greenPrice');
+            const transport = this.getNumber('transportInbound');
+            const laborBuy = this.getNumber('procurementLabor');
+            const travel = this.getNumber('procurementTravel');
+            const loss = this.getNumber('lossRate');
+            const defect = this.getNumber('defectRate');
+            const equip = this.getNumber('equipmentCost');
+            const prodLabor = this.getNumber('laborCost');
+            const rent = this.getNumber('rentCost');
+            const energy = this.getNumber('energyCost');
+            const flyer = this.getNumber('flyerCost');
+            const waist = this.getNumber('waistbandCost');
+            const giftMisc = this.getNumber('giftboxCost');
+            const packDrip = this.getNumber('packDripSingle');
+            const packHalf = this.getNumber('packHalfLb');
+            const packQuarter = this.getNumber('packQuarterLb');
+            const packTaster = this.getNumber('packTaster');
+            const packGift = this.getNumber('packGiftbox');
+            let margin5 = this.getNumber('marginDrip5') / 100;
+            let margin8 = this.getNumber('marginDrip8') / 100;
+            let marginT = this.getNumber('marginTaster') / 100;
+            let marginBag = this.getNumber('marginBag') / 100;
+
+            let sensitivity = this.sensitivitySlider ? parseFloat(this.sensitivitySlider.value) / 100 : 0;
+            if (this.sensitivitySlider) document.getElementById('sensitivityValue').innerText = `${(sensitivity*100).toFixed(0)}%`;
+            margin5 += sensitivity; margin8 += sensitivity; marginT += sensitivity; marginBag += sensitivity;
+            margin5 = Math.min(0.95, Math.max(0.01, margin5));
+            margin8 = Math.min(0.95, Math.max(0.01, margin8));
+            marginT = Math.min(0.95, Math.max(0.01, marginT));
+            marginBag = Math.min(0.95, Math.max(0.01, marginBag));
+
+            if (greenW <= 0) { this.showError('生豆重量需大于0'); return; }
+            if (loss >= 100 || defect >= 100) { this.showError('失重率或瑕疵率≥100%'); return; }
+
+            const roastedGross = greenW * (1 - loss/100);
+            const saleable = roastedGross * (1 - defect/100);
+            if (saleable <= 0.001) { this.showError('可售熟豆产量过低'); return; }
+
+            const greenTotal = greenW*greenP + transport + laborBuy + travel;
+            const greenPerKg = greenTotal / saleable;
+            const directPerKg = equip + prodLabor;
+            const otherFixed = rent + energy + flyer + waist + giftMisc;
+            const otherPerKg = otherFixed / saleable;
+            const totalCostPerKg = greenPerKg + directPerKg + otherPerKg;
+            const costPerGram = totalCostPerKg / 1000;
+
+            const gramMap = { drip5:35, drip8:56, taster:16, qlb:113, hlb:227 };
+            const costWithoutPack = (g) => costPerGram * g;
+            const drip5Cost = costWithoutPack(gramMap.drip5) + 5*packDrip;
+            const drip8Cost = costWithoutPack(gramMap.drip8) + 8*packDrip;
+            const tasterCost = costWithoutPack(gramMap.taster) + packTaster;
+            const quarterCost = costWithoutPack(gramMap.qlb) + packQuarter;
+            const halfCost = costWithoutPack(gramMap.hlb) + packHalf;
+            const giftCost = quarterCost + halfCost + packGift;
+
+            const retail = (cost, margin) => cost / (1-margin);
+            const retail5 = retail(drip5Cost, margin5);
+            const retail8 = retail(drip8Cost, margin8);
+            const retailT = retail(tasterCost, marginT);
+            const retailQ = retail(quarterCost, marginBag);
+            const retailH = retail(halfCost, marginBag);
+            const retailG = retail(giftCost, marginBag);
+
+            const costBreakdown = {
+                '生豆采购总成本': greenTotal,
+                '生产人工+设备': directPerKg * saleable,
+                '其他固定成本': otherFixed
+            };
+            this.updateChart(costBreakdown);
+
+            const html = `
+                <div class="result-item"><span class="result-label">可售熟豆重量</span><span class="result-value">${saleable.toFixed(2)} kg</span></div>
+                <div class="result-item"><span class="result-label">单位熟豆成本</span><span class="result-value">¥ ${formatMoney(totalCostPerKg)} /kg</span></div>
+                <div class="result-item"><span class="result-label">5袋装建议售价</span><span class="result-value highlight-price">¥ ${formatMoney(retail5)}</span></div>
+                <div class="result-item"><span class="result-label">8袋装建议售价</span><span class="result-value highlight-price">¥ ${formatMoney(retail8)}</span></div>
+                <div class="result-item"><span class="result-label">尝鲜装售价</span><span class="result-value highlight-price">¥ ${formatMoney(retailT)}</span></div>
+                <div class="result-item"><span class="result-label">1/4磅售价</span><span class="result-value highlight-price">¥ ${formatMoney(retailQ)}</span></div>
+                <div class="result-item"><span class="result-label">1/2磅售价</span><span class="result-value highlight-price">¥ ${formatMoney(retailH)}</span></div>
+                <div class="result-item"><span class="result-label">咖啡礼盒售价</span><span class="result-value highlight-price">¥ ${formatMoney(retailG)}</span></div>
+                <div class="subnote">烘焙失重 ${loss}% · 瑕疵率 ${defect}% · 敏感性偏移 ${(sensitivity*100).toFixed(0)}%</div>
+            `;
+            if (this.resultDiv) this.resultDiv.innerHTML = html;
+        }
+    }
+
+    // ========== 面包计算器 ==========
+    class BreadCalculator extends BaseCalculator {
+        constructor(containerId) {
+            super(containerId, 'bread', 2);
+        }
+
+        renderForm() {
+            return `
+                <div class="accordion"><div class="accordion-header open">🥖 原料成本 <span class="icon">▼</span></div><div class="accordion-content open">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">面粉 (kg)</div><div class="input-wrapper"><input type="number" id="flourKg" step="any" value="25"></div></div>
+                    <div class="form-item"><div class="form-label">面粉单价 (元/kg)</div><div class="input-wrapper"><input type="number" id="flourPrice" step="any" value="6"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">酵母 (kg)</div><div class="input-wrapper"><input type="number" id="yeastKg" step="any" value="0.3"></div></div>
+                    <div class="form-item"><div class="form-label">酵母单价 (元/kg)</div><div class="input-wrapper"><input type="number" id="yeastPrice" step="any" value="25"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">糖 (kg)</div><div class="input-wrapper"><input type="number" id="sugarKg" step="any" value="1.5"></div></div>
+                    <div class="form-item"><div class="form-label">糖单价 (元/kg)</div><div class="input-wrapper"><input type="number" id="sugarPrice" step="any" value="8"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">黄油 (kg)</div><div class="input-wrapper"><input type="number" id="butterKg" step="any" value="2"></div></div>
+                    <div class="form-item"><div class="form-label">黄油单价 (元/kg)</div><div class="input-wrapper"><input type="number" id="butterPrice" step="any" value="40"></div></div></div>
+                    <div class="form-item"><div class="form-label">其他辅料 (元/批)</div><div class="input-wrapper"><input type="number" id="otherIngredients" step="any" value="50"></div></div>
+                </div></div>
+                <div class="accordion"><div class="accordion-header open">🔥 烘焙加工成本 <span class="icon">▼</span></div><div class="accordion-content open">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">人工成本 (元/批)</div><div class="input-wrapper"><input type="number" id="breadLabor" step="any" value="300"></div></div>
+                    <div class="form-item"><div class="form-label">能源费用 (元/批)</div><div class="input-wrapper"><input type="number" id="breadEnergy" step="any" value="120"></div></div></div>
+                    <div class="row-2col"><div class="form-item"><div class="form-label">设备折旧 (元/批)</div><div class="input-wrapper"><input type="number" id="breadEquipment" step="any" value="80"></div></div>
+                    <div class="form-item"><div class="form-label">烘焙损耗率 (%)</div><div class="input-wrapper"><input type="number" id="breadLoss" step="any" value="8"></div></div></div>
+                </div></div>
+                <div class="accordion"><div class="accordion-header">🎁 包装与定价 <span class="icon">▼</span></div><div class="accordion-content">
+                    <div class="row-2col"><div class="form-item"><div class="form-label">单个包装成本 (元)</div><div class="input-wrapper"><input type="number" id="packCostEach" step="any" value="1.2"></div></div>
+                    <div class="form-item"><div class="form-label">每批产出数量 (个)</div><div class="input-wrapper"><input type="number" id="outputQty" step="any" value="120"></div></div></div>
+                    <div class="form-item"><div class="form-label">期望利润率 (%)</div><div class="input-wrapper"><input type="number" id="breadMargin" step="any" value="45"></div></div>
+                </div></div>
+                <div class="sensitivity-slider">
+                    <div class="slider-label"><span>📈 敏感性分析 (调整整体利润率)</span><span id="sensitivityValueBread">+0%</span></div>
+                    <input type="range" id="sensitivitySlider" min="-30" max="30" step="1" value="0">
+                </div>
+                <div class="btn-group">
+                    <button class="btn-primary" id="calcBtn">🍞 计算售价</button>
+                    <button class="btn-secondary" id="resetBtn">🔄 重置</button>
+                    <button class="btn-secondary" id="exportExcelBtn">📎 导出 Excel</button>
+                    <button class="btn-secondary" id="importExcelBtn">📂 导入 Excel</button>
+                    <button class="btn-copy" id="copyResultsBtn">📋 复制结果</button>
+                </div>
+                <div class="result-card">
+                    <div style="font-weight:600;">📊 成本与建议售价</div>
+                    <div id="resultContent"></div>
+                    <canvas id="costPieChart" width="300" height="200" style="margin-top:12px;"></canvas>
+                </div>
+            `;
+        }
+
+        calculate() {
+            const flour = this.getNumber('flourKg') * this.getNumber('flourPrice');
+            const yeast = this.getNumber('yeastKg') * this.getNumber('yeastPrice');
+            const sugar = this.getNumber('sugarKg') * this.getNumber('sugarPrice');
+            const butter = this.getNumber('butterKg') * this.getNumber('butterPrice');
+            const other = this.getNumber('otherIngredients');
+            const labor = this.getNumber('breadLabor');
+            const energy = this.getNumber('breadEnergy');
+            const equip = this.getNumber('breadEquipment');
+            const lossRate = this.getNumber('breadLoss');
+            const packCost = this.getNumber('packCostEach');
+            const qty = this.getNumber('outputQty');
+            let margin = this.getNumber('breadMargin') / 100;
+
+            let sensitivity = this.sensitivitySlider ? parseFloat(this.sensitivitySlider.value) / 100 : 0;
+            if (this.sensitivitySlider) document.getElementById('sensitivityValueBread').innerText = `${(sensitivity*100).toFixed(0)}%`;
+            margin += sensitivity;
+            margin = Math.min(0.95, Math.max(0.01, margin));
+
+            const rawCost = flour + yeast + sugar + butter + other;
+            const processCost = labor + energy + equip;
+            const totalBatch = rawCost + processCost;
+            const effectiveQty = qty * (1 - lossRate/100);
+            if (effectiveQty <= 0) { this.showError('烘焙损耗率过高，有效产出为0'); return; }
+            const unitWithoutPack = totalBatch / effectiveQty;
+            const unitWithPack = unitWithoutPack + packCost;
+            const price = unitWithPack / (1 - margin);
+
+            const costBreakdown = { '原料成本': rawCost, '加工成本': processCost, '包装成本': packCost * effectiveQty };
+            this.updateChart(costBreakdown);
+
+            const html = `
+                <div class="result-item"><span class="result-label">有效产出数量</span><span class="result-value">${effectiveQty.toFixed(1)} 个</span></div>
+                <div class="result-item"><span class="result-label">单个总成本(含包装)</span><span class="result-value">¥ ${formatMoney(unitWithPack)}</span></div>
+                <div class="result-item"><span class="result-label">建议零售价</span><span class="result-value highlight-price">¥ ${formatMoney(price)} /个</span></div>
+                <div class="subnote">烘焙损耗 ${lossRate}% · 利润率 ${(margin*100).toFixed(0)}%</div>
+            `;
+            if (this.resultDiv) this.resultDiv.innerHTML = html;
+        }
+    }
+
+    // ========== 计算器注册与切换 ==========
+    const calculators = [
+        { id: 'coffee', name: '☕ 咖啡熟豆成本核算', class: CoffeeCalculator },
+        { id: 'bread', name: '🥐 烘焙面包成本核算', class: BreadCalculator }
+    ];
+
+    let activeCalc = null;
+
+    function switchCalculator(moduleId) {
+        if (activeCalc) activeCalc.unmount?.();
+        const cfg = calculators.find(c => c.id === moduleId);
+        if (!cfg) return;
+        const container = document.getElementById('calculator-container');
+        if (!container) return;
+        container.innerHTML = '<div id="dynamic-calc"></div>';
+        activeCalc = new cfg.class('dynamic-calc');
+        activeCalc.mount();
+    }
+
+    function renderSelect() {
+        const sel = document.getElementById('calculatorSelect');
+        if (!sel) return;
+        sel.innerHTML = '';
+        calculators.forEach((calc, idx) => {
+            const opt = document.createElement('option');
+            opt.value = calc.id;
+            opt.textContent = calc.name;
+            if (idx === 0) opt.selected = true;
+            sel.appendChild(opt);
+        });
+        sel.addEventListener('change', (e) => switchCalculator(e.target.value));
+    }
+
+    renderSelect();
+    switchCalculator(calculators[0].id);
+</script>
+</body>
+</html>
